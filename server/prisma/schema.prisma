@@ -1,0 +1,132 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Products {
+  id               String                @id @default(uuid())
+  productName      String
+  SKU              String?               @unique @map("sku")
+  categories       String
+  productWeight    String?               @map("product_weight")
+  stock            Int                   @default(0)
+  minimumStock     Int                   @default(0) @map("minimum_stock")
+  CostPrice        Int                   @default(0) @map("cost_price")
+  basePrice        Int                   @default(0) @map("base_price")
+  profitEstimate   Int                   @default(0) @map("profit_estimate")
+  adjustedPrice    PriceAdjustments?
+  description      String
+  orderPlatform    OrderPlatform         @map("order_platform")
+  orderType        OrderType             @map("order_type")
+  productImage     String                @map("product_image")
+  variantTypes     ProductVariantTypes[]
+  variants         ProductVariants[]
+  productDiscounts ProductDiscounts[]
+  isActive         Boolean               @default(true)
+  createdAt        DateTime              @default(now()) @map("created_at")
+  updatedAt        DateTime              @updatedAt @map("updated_at")
+
+  @@index([productName, SKU])
+  @@map("products")
+}
+
+model ProductVariantTypes {
+  id                     String            @id @default(uuid())
+  createdAt              DateTime          @default(now()) @map("created_at")
+  updatedAt              DateTime          @updatedAt @map("updated_at")
+  name                   String
+  productId              String            @map("product_id")
+  product                Products          @relation(fields: [productId], references: [id])
+  variants               ProductVariants[]
+  allowMultipleSelection Boolean           @default(false) @map("allow_multiple_selection")
+
+  @@unique([productId, name])
+  @@index([name])
+  @@map("product_variant_types")
+}
+
+model ProductVariants {
+  id              String              @id @default(uuid())
+  productId       String              @map("product_id")
+  product         Products            @relation(fields: [productId], references: [id])
+  variantName     String              @map("variant_name")
+  variantTypeId   String              @map("variant_type_id")
+  variantType     ProductVariantTypes @relation(fields: [variantTypeId], references: [id])
+  additionalPrice Int                 @default(0) @map("additional_price")
+  Stock           Int                 @default(0)
+  createdAt       DateTime            @default(now()) @map("created_at")
+  updatedAt       DateTime            @updatedAt @map("updated_at")
+
+  @@unique([variantName, variantTypeId])
+  @@index([variantName])
+  @@map("product_variants")
+}
+
+model PriceAdjustments {
+  id             String    @id @default(uuid())
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  productId      String    @unique @map("product_id")
+  product        Products  @relation(fields: [productId], references: [id])
+  CostPrice      Int       @default(0) @map("cost_price")
+  basePrice      Int       @default(0) @map("base_price")
+  profitEstimate Int       @default(0) @map("profit_estimate")
+  validFrom      DateTime  @map("valid_from")
+  validTo        DateTime? @map("valid_to")
+
+  @@map("price_adjustments")
+}
+
+model Promotions {
+  id               String             @id @default(uuid())
+  promotionName    String             @map("promotion_name")
+  validFrom        DateTime           @map("valid_from")
+  validTo          DateTime?          @map("valid_to")
+  isActive         Boolean            @map("is_active")
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+  productDiscounts ProductDiscounts[]
+
+  @@index([promotionName])
+  @@map("promotions")
+}
+
+model ProductDiscounts {
+  id          String     @id @default(uuid())
+  promotionId String     @map("promotion_id")
+  promotion   Promotions @relation(fields: [promotionId], references: [id])
+  productId   String     @map("product_id")
+  product     Products   @relation(fields: [productId], references: [id])
+  price       Decimal
+  stock       Int
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  @@unique([promotionId, productId])
+}
+
+enum OrderPlatform {
+  All
+  MobileApp    @map("Mobile App")
+  Website      @map("Website")
+  SelfOrder    @map("Self Order")
+  OfflineStore @map("Offline Store")
+}
+
+enum OrderType {
+  All
+  DineIn      @map("Dine In")
+  Pickup
+  Delivery
+  Takeaway
+  Reservation
+}
